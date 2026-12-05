@@ -77,16 +77,14 @@ runTest (target, program) = target == (read $ simulateProgram $ parseInstruction
 allOptions :: [Instruction] -> String -> Set String
 allOptions instrs curr = runST $ do
   foundRef <- newSTRef (singleton curr)
-  go foundRef curr
+  let go curr = do
+        found <- readSTRef foundRef
+        let nexts = filter (\xs -> length xs <= 4 && not (xs `elem` found)) $ map (simulateInstruction curr) instrs
+        modifySTRef foundRef $ union $ fromList nexts
+        mapM go nexts
+        return ()
+  go curr
   readSTRef foundRef
-  where
-    go :: forall a. STRef a (Set String) -> String -> ST a ()
-    go foundRef curr = do
-      found <- readSTRef foundRef
-      let nexts = filter (\xs -> length xs <= 4 && not (xs `elem` found)) $ map (simulateInstruction curr) instrs
-      modifySTRef foundRef $ union $ fromList nexts
-      mapM (go foundRef) nexts
-      return ()
 
 main = do
   instrs <- parseInstructions <$> readFile "input.txt"
